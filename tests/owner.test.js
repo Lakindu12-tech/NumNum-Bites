@@ -6,7 +6,7 @@ import catalogue from '../api/catalogue.js';
 import image from '../api/image.js';
 
 const origin = 'https://example.test';
-const password = 'test-only-long-password-fixture';
+const password = 'qa-fixture-01';
 const makeRequest = (path, method = 'GET', body, cookie, requestOrigin = origin) => new Request(`${origin}/api/${path}`, {
   method,
   headers: {

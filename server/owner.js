@@ -4,7 +4,7 @@ const cookieName = 'numnum_owner';
 const sessionSeconds = 8 * 60 * 60;
 export function ownerConfigured() {
   const password = process.env.NUMNUM_OWNER_PASSWORD;
-  return typeof password === 'string' && password.length >= 20 && password.length <= 512;
+  return typeof password === 'string' && password.length >= 12 && password.length <= 512;
 }
 
 const digest = value => createHash('sha256').update(value).digest();
