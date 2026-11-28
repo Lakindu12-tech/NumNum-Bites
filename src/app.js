@@ -487,7 +487,7 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
     };
 
     /*************************************************************************
-     * 3. STATE MANAGEMENT (shared Firebase store and browser basket)
+     * 3. STATE MANAGEMENT (shared store and browser basket)
      *************************************************************************/
     const STORAGE_KEYS = {
       PRODUCTS: 'numnum_products_v1',
@@ -599,7 +599,7 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
       if (product.customImage) {
         return `<img src="${escapeHTML(safeImageURL(product.customImage))}" alt="${escapeHTML(product.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />`;
       }
-      return getProductArtworkSVG(product.visualType, product.name);
+      return getProductArtworkSVG(product.visualType || 'danut-4', product.name);
     }
 
     /*************************************************************************
@@ -1133,7 +1133,8 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
       const submit = e.target.querySelector('[type="submit"]');
       submit.disabled = true;
       try {
-        await cloud.login(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-pass').value);
+        await cloud.login(document.getElementById('admin-login-pass').value);
+        await refreshCloudStore({ quiet: true, required: true });
         document.getElementById('admin-login-pass').value = '';
         closeAdminModal();
         navigateTo('admin');
@@ -1143,10 +1144,12 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
     }
 
     async function adminLogout() {
-      await cloud.logout();
-      activityLog = [];
-      navigateTo('home');
-      showToast('Signed out.');
+      try {
+        await cloud.logout();
+        activityLog = [];
+        navigateTo('home');
+        showToast('Signed out.');
+      } catch (error) { showToast(friendlyError(error), 'error'); }
     }
 
     function switchAdminTab(tabName) {
@@ -1472,14 +1475,18 @@ async function runMutation(action) {
     showToast(friendlyError(error),'error');
   } finally { saving = false; section.removeAttribute('aria-busy'); }
 }
-async function refreshCloudStore() {
+async function refreshCloudStore({ quiet = false, required = false } = {}) {
+  if (saving) return;
   try {
     const state = await cloud.load();
     if (state) { products = state.products; settings = state.settings; }
     renderAllStorefront();
     if (cloud.isOwner()) renderAdminDashboard();
-    if (!state) showToast('Showing the original product catalogue. No published owner edits were found.');
-  } catch (error) { showToast(friendlyError(error),'error'); }
+    if (!state && !quiet) showToast('Showing the original product catalogue. No published owner edits were found.');
+  } catch (error) {
+    if (required) throw error;
+    if (!quiet) showToast(friendlyError(error), 'error');
+  }
 }
 function updateConnectionStatus(text) {
   for (const id of ['cloud-status','backend-status']) document.getElementById(id).textContent = text;
@@ -1530,14 +1537,15 @@ document.addEventListener('keydown', event => {
 });
 loadAppState();
 renderAllStorefront();
-navigateTo(location.hash.slice(1) || 'home');
+const initialSection = location.hash.slice(1) || 'home';
+if (initialSection !== 'admin') navigateTo(initialSection);
 try {
+  await refreshCloudStore({ quiet: true, required: true });
   const configured = await cloud.initialize(isOwner => {
     if (!isOwner && !document.getElementById('section-admin').classList.contains('hidden')) navigateTo('home');
   });
-  updateConnectionStatus(configured ? 'Connected to Firebase' : 'Firebase owner editing is not connected yet.');
-  if (configured) await refreshCloudStore();
+  updateConnectionStatus(configured ? 'Store updates online' : 'Owner sign-in is awaiting setup.');
 } catch (error) {
-  updateConnectionStatus('Firebase is unreachable. Showing the original catalogue.');
-  console.warn('Store connection:', error.code || 'unavailable');
+  updateConnectionStatus('Store updates are temporarily unavailable.');
 }
+if (initialSection === 'admin') navigateTo('admin');
