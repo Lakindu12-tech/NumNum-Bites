@@ -67,7 +67,7 @@ test('owner signs in, publishes a photo and catalogue, and a separate visitor re
   assert.equal(login.status, 200);
   assert.match(login.headers.get('set-cookie'), /HttpOnly; SameSite=Strict; Max-Age=28800; Secure/);
   const cookie = login.headers.get('set-cookie').split(';')[0];
-  assert.deepEqual(await (await owner.fetch(makeRequest('owner', 'GET', null, cookie))).json(), { owner: true, configured: true });
+  assert.deepEqual(await (await owner.fetch(makeRequest('owner', 'GET', null, cookie))).json(), { owner: true, configured: true, setup: 'ready' });
   assert.deepEqual(await (await catalogue.fetch(makeRequest('catalogue'))).json(), { state: null, version: null });
 
   const update = { state: structuredClone(state), version: null };
