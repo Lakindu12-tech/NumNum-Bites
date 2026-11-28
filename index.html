@@ -824,7 +824,7 @@
             <i class="fa-solid fa-pen-to-square mr-1.5"></i> Content, Offers & Policies
           </button>
           <button onclick="switchAdminTab('backend')" class="admin-tab-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-choco-800 hover:bg-beige-100" data-tab="backend">
-            <i class="fa-solid fa-database mr-1.5"></i> Firebase / Storage & Activity
+            <i class="fa-solid fa-database mr-1.5"></i> Store Status & Activity
           </button>
         </div>
 
@@ -967,9 +967,9 @@
         <!-- TAB 4: FIREBASE CLOUD CONFIG & ACTIVITY LOG -->
         <div id="admin-tab-backend" class="admin-tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white p-6 rounded-3xl shadow-soft border border-beige-200 space-y-4">
-            <h3 class="font-brand text-xl font-bold text-choco-900">Firebase Cloud Backend Integration</h3>
-            <p id="backend-status" class="text-sm text-choco-700">Checking Firebase connection…</p>
-            <p class="text-sm text-choco-700">Product, price, image and content updates are published to the shared store after Firebase confirms the save.</p>
+            <h3 class="font-brand text-xl font-bold text-choco-900">Store Status</h3>
+            <p id="backend-status" class="text-sm text-choco-700">Checking store connection…</p>
+            <p class="text-sm text-choco-700">Product, price, image and content updates are published to the shared store when the save succeeds.</p>
             <button onclick="refreshCloudStore()" class="px-5 py-3 rounded-full bg-choco-900 text-white font-bold">Refresh catalogue</button>
           </div>
 
@@ -1154,18 +1154,13 @@
 
       <form onsubmit="handleAdminLogin(event)" class="space-y-4">
         <div>
-          <label for="admin-login-email" class="block text-xs font-bold uppercase text-choco-800 mb-1">Admin Email</label>
-          <input type="email" id="admin-login-email" autocomplete="username" required placeholder="bsfnumnumbites@gmail.com"
-                 class="w-full px-4 py-3 rounded-2xl bg-cream-100 border border-beige-200 text-sm focus:outline-none focus:border-choco-900" />
-        </div>
-        <div>
           <label for="admin-login-pass" class="block text-xs font-bold uppercase text-choco-800 mb-1">Password</label>
           <input type="password" id="admin-login-pass" autocomplete="current-password" required placeholder="Enter admin password"
                  class="w-full px-4 py-3 rounded-2xl bg-cream-100 border border-beige-200 text-sm focus:outline-none focus:border-choco-900" />
         </div>
 
         <div class="bg-beige-100/80 p-3 rounded-xl text-[11px] text-choco-700 border border-beige-200">
-          <strong>Owner access:</strong> Sign in with your provisioned Firebase owner account. Public visitors cannot create an owner account here.
+          <strong>Owner access:</strong> Enter your store owner password.
         </div>
 
         <button type="submit" class="w-full py-3.5 rounded-full bg-choco-900 hover:bg-choco-800 text-cream-100 font-bold text-sm shadow-md">
