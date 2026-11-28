@@ -509,7 +509,8 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
       products = structuredClone(DEFAULT_PRODUCTS);
       settings = structuredClone(DEFAULT_SETTINGS);
       activityLog = [];
-      cart = normalizeCart(readLocal(STORAGE_KEYS.CART, []), products);
+      // Keep saved product IDs while the shared catalogue loads.
+      cart = normalizeCart(readLocal(STORAGE_KEYS.CART, []));
     }
 
 
@@ -996,14 +997,14 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
     }
 
     function updateCartUI() {
-      cart = normalizeCart(cart, products);
-      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      const availableItems = normalizeCart(cart, products);
+      const totalItems = availableItems.reduce((sum, item) => sum + item.qty, 0);
       document.getElementById('cart-badge').textContent = totalItems;
 
       const container = document.getElementById('cart-items-container');
       let subtotal = 0;
 
-      if (cart.length === 0) {
+      if (availableItems.length === 0) {
         container.innerHTML = `
           <div class="text-center py-16 px-4">
             <div class="w-16 h-16 rounded-full bg-beige-100 text-choco-600 flex items-center justify-center text-2xl mx-auto mb-3">
@@ -1014,7 +1015,7 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
           </div>
         `;
       } else {
-        container.innerHTML = cart.map(item => {
+        container.innerHTML = availableItems.map(item => {
           const product = products.find(p => p.id === item.productId);
           if (!product) return '';
           const lineTotal = product.price * item.qty;
@@ -1050,9 +1051,9 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
     }
 
     function checkoutViaWhatsApp() {
-      cart = normalizeCart(cart, products);
+      const availableItems = normalizeCart(cart, products);
       updateCartUI();
-      if (cart.length === 0) {
+      if (availableItems.length === 0) {
         showToast('Your basket is empty. Add products before checking out!', 'error');
         return;
       }
@@ -1064,7 +1065,7 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
         ''
       ];
 
-      cart.forEach((item, index) => {
+      availableItems.forEach((item, index) => {
         const p = products.find(prod => prod.id === item.productId);
         if (p) {
           const itemTotal = p.price * item.qty;

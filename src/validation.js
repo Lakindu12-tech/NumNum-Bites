@@ -45,8 +45,8 @@ export function normalizeCart(cart, products) {
   if (!Array.isArray(cart)) return [];
   const merged = new Map();
   for (const item of cart) {
-    const product = products.find(p => p.id === item?.productId && p.available);
-    if (!product || !Number.isInteger(item.qty) || item.qty < 1) continue;
+    if (typeof item?.productId !== 'string' || !Number.isInteger(item.qty) || item.qty < 1) continue;
+    if (products && !products.some(p => p.id === item.productId && p.available)) continue;
     merged.set(item.productId, Math.min(99,(merged.get(item.productId) || 0) + item.qty));
   }
   return [...merged].map(([productId,qty]) => ({productId,qty}));

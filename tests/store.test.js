@@ -8,6 +8,11 @@ test('basket removes deleted/unavailable products and rejects corrupt quantities
 test('duplicate basket entries merge with a 99-pack ceiling', () => {
   assert.deepEqual(normalizeCart([{productId:'snack',qty:70},{productId:'snack',qty:50}],products),[{productId:'snack',qty:99}]);
 });
+test('saved cloud products can be restored after the catalogue loads', () => {
+  const saved = normalizeCart([{productId:'cloud-snack', qty:2}]);
+  assert.deepEqual(normalizeCart(saved, products), []);
+  assert.deepEqual(normalizeCart(saved, [{id:'cloud-snack', available:true}]), [{productId:'cloud-snack', qty:2}]);
+});
 test('injected HTML and script URLs cannot reach generated markup', () => {
   assert.equal(escapeHTML('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
   assert.equal(safeSocialURL('javascript:alert(1)'), '');
