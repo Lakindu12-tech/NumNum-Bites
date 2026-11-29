@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://numnum-bites.vercel.app/sitemap.xml

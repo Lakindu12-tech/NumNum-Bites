@@ -1,4 +1,4 @@
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { createHash } from 'node:crypto';
 import { validateStore } from '../src/validation.js';
 
@@ -8,13 +8,15 @@ export const storageConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN
 export const imagePath = id => `catalogue/images/${id}`;
 export const imageIdPattern = /^[a-f0-9]{64}$/;
 export const imageTypes = ['image/webp', 'image/png', 'image/jpeg'];
+const catalogueVersion = contents => createHash('sha256').update(contents).digest('hex');
 
 export async function readCatalogue() {
   const blob = await get(cataloguePath, { ...privateAccess, useCache: false });
   if (!blob) return { state: null, version: null };
   if (blob.statusCode !== 200) throw new Error('Catalogue read failed.');
-  const state = validateStore(await new Response(blob.stream).json());
-  return { state, version: blob.blob.etag };
+  const contents = await new Response(blob.stream).text();
+  const state = validateStore(JSON.parse(contents));
+  return { state, version: catalogueVersion(contents) };
 }
 
 async function saveImage(value) {
@@ -59,18 +61,24 @@ export async function writeCatalogue(candidate, expectedVersion) {
   if (expectedVersion !== null && (typeof expectedVersion !== 'string' || expectedVersion.length > 160)) {
     throw new InputError('Refresh the catalogue and try again.');
   }
+  // Read the write token from Blob metadata before reading the catalogue. The download
+  // response can carry a weak ETag, which Blob rejects for conditional overwrites.
+  let currentETag;
+  try { currentETag = (await head(cataloguePath)).etag; }
+  catch (error) { if (!(error instanceof BlobNotFoundError)) throw error; }
   const current = await readCatalogue();
   if (current.version !== expectedVersion) throw new EditConflict('The catalogue changed. Refresh it before saving again.');
+  if (Boolean(currentETag) !== Boolean(current.version)) throw new EditConflict('The catalogue changed. Refresh it before saving again.');
   for (const product of state.products) product.customImage = await saveImage(product.customImage);
   for (const key of Object.keys(state.settings.images)) state.settings.images[key] = await saveImage(state.settings.images[key]);
   const json = JSON.stringify(state);
   if (Buffer.byteLength(json) > 700_000) throw new InputError('The catalogue is too large. Shorten product descriptions and try again.');
   try {
-    const result = await put(cataloguePath, json, {
+    await put(cataloguePath, json, {
       ...privateAccess, contentType: 'application/json',
-      ...(expectedVersion ? { ifMatch: expectedVersion } : { allowOverwrite: false }),
+      ...(currentETag ? { ifMatch: currentETag } : { allowOverwrite: false }),
     });
-    return { state, version: result.etag };
+    return { state, version: catalogueVersion(json) };
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError || (!expectedVersion && (await readCatalogue()).version)) {
       throw new EditConflict('The catalogue changed. Refresh it before saving again.');
