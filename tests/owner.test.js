@@ -6,7 +6,7 @@ import catalogue from '../api/catalogue.js';
 import image from '../api/image.js';
 
 const origin = 'https://example.test';
-const password = 'test-only-long-password-fixture';
+const password = 'qa-fixture-01';
 const makeRequest = (path, method = 'GET', body, cookie, requestOrigin = origin) => new Request(`${origin}/api/${path}`, {
   method,
   headers: {
@@ -36,9 +36,15 @@ test('owner signs in, publishes a photo and catalogue, and a separate visitor re
   agent.get('https://test.private.blob.vercel-storage.com').intercept({ path: /.+/, method: 'GET' })
     .reply(({ path }) => {
       const record = blobs.get(new URL(path, origin).pathname.slice(1));
-      return record ? { statusCode: 200, data: record.body, responseOptions: { headers: { etag: record.etag, 'content-type': record.type } } }
+      return record ? { statusCode: 200, data: record.body, responseOptions: { headers: { etag: `W/${record.etag}`, 'content-type': record.type } } }
         : { statusCode: 404, data: '' };
     }).persist();
+  agent.get('https://vercel.com').intercept({ path: /\/api\/blob\?url=/, method: 'GET' }).reply(({ path }) => {
+    const pathname = new URL(path, origin).searchParams.get('url');
+    const record = blobs.get(pathname);
+    return record ? { statusCode: 200, data: { pathname, etag: record.etag } }
+      : { statusCode: 404, data: { error: { code: 'not_found' } } };
+  }).persist();
   agent.get('https://vercel.com').intercept({ path: /\/api\/blob\//, method: 'PUT' }).reply(({ path, headers, body }) => {
     assert.equal(headers['x-vercel-blob-access'], 'private');
     const pathname = new URL(path, origin).searchParams.get('pathname');

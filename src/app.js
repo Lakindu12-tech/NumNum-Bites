@@ -453,8 +453,8 @@ import { escapeHTML, normalizeCart, readLocal, safeImageURL, safeSocialURL, vali
         },
         {
           badge: 'CAMPUS SPECIAL',
-          title: 'Free Wayamba Campus Delivery',
-          subtitle: 'Zero delivery fee for students & staff at Wayamba University.',
+          title: 'Ratmalana Campus Delivery',
+          subtitle: 'Ask on WhatsApp about campus delivery and pickup in Ratmalana.',
           bg: 'bg-white'
         }
       ],
