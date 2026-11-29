@@ -16,6 +16,13 @@ export async function readCatalogue() {
   if (blob.statusCode !== 200) throw new Error('Catalogue read failed.');
   const contents = await new Response(blob.stream).text();
   const state = validateStore(JSON.parse(contents));
+  // Correct the original campus offer on already-published catalogues too.
+  const campusOffer = state.settings.offers.find(offer => offer.title === 'Free Wayamba Campus Delivery' &&
+    offer.subtitle === 'Zero delivery fee for students & staff at Wayamba University.');
+  if (campusOffer) {
+    campusOffer.title = 'Ratmalana Campus Delivery';
+    campusOffer.subtitle = 'Ask on WhatsApp about campus delivery and pickup in Ratmalana.';
+  }
   return { state, version: catalogueVersion(contents) };
 }
 
